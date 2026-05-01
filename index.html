@@ -5,7 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>دەنا شێرەکەم</title>
     <style>
-        /* إضافة الخط الجديد */
         @font-face {
             font-family: 'NewRudaw';
             src: url(fonts/sr/NewRudaw-Bold.eot);
@@ -20,12 +19,12 @@
 
         :root { --primary: #2980b9; --secondary: #2c3e50; --wrong: #e74c3c; --correct: #27ae60; --bg: #f4f7f6; }
         
-        body { font-family: 'NewRudaw', sans-serif; background-color: var(--bg); margin: 0; padding: 20px; }
+        body { font-family: 'NewRudaw', sans-serif; background-color: var(--bg); margin: 0; padding: 20px; overflow-x: hidden; }
         
-        .quiz-container { background: white; width: 100%; max-width: 900px; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: 0 auto; position: relative; }
+        .quiz-container { background: white; width: 100%; max-width: 900px; padding: 30px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); margin: 0 auto; position: relative; z-index: 10; }
         h1 { text-align: center; color: var(--secondary); border-bottom: 3px solid var(--primary); padding-bottom: 15px; font-size: 24px; }
         .stats { display: flex; justify-content: space-between; background: #eee; padding: 10px 20px; border-radius: 10px; margin-bottom: 20px; font-weight: bold; }
-        .question { font-size: 20px; color: var(--secondary); line-height: 1.6; margin-bottom: 25px; border-right: 5px solid var(--primary); padding-right: 15px; position: relative;}
+        .question { font-size: 20px; color: var(--secondary); line-height: 1.6; margin-bottom: 25px; border-right: 5px solid var(--primary); padding-right: 15px; }
         .options { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         
         button.option { padding: 15px; border: 2px solid #ddd; border-radius: 12px; background: #fff; cursor: pointer; transition: 0.3s; font-family: 'NewRudaw', sans-serif; font-size: 16px; text-align: right; display: flex; align-items: center; }
@@ -44,50 +43,40 @@
         .btn-pdf { background: #2980b9; color: white; }
         .btn-reload { background: var(--correct); color: white; }
 
-        /* ستايل الدودة الكوميدية وتأثيراتها */
-        #worm-overlay {
-            display: none;
-            position: absolute;
-            top: 25%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(255, 255, 255, 0.95);
-            padding: 20px;
-            border-radius: 15px;
-            border: 4px dashed var(--wrong);
-            box-shadow: 0 10px 40px rgba(231, 76, 60, 0.4);
-            text-align: center;
-            z-index: 1000;
-            width: 80%;
-            max-width: 400px;
+        /* ==========================================
+           تصميم الأفعى المضمون 100% (بدون صور خارجية)
+           ========================================== */
+        #snake-wrapper {
+            display: none; /* مخفي في البداية */
+            position: fixed;
+            top: 40%;
+            left: -200px; /* يبدأ من خارج الشاشة يساراً */
+            z-index: 999999; /* يظهر فوق كل شيء */
+            pointer-events: none;
         }
-        
-        .worm-emoji {
-            font-size: 60px;
+
+        .snake-emoji {
+            font-size: 150px; /* حجم الأفعى العملاق */
             display: inline-block;
-            animation: crazyWorm 1s infinite alternate;
+            /* نعكس الإيموجي ليكون وجهه نحو اليمين */
+            transform: scaleX(-1);
+            /* إضافة ظل لتبدو كانها حقيقية */
+            text-shadow: 5px 5px 15px rgba(0,0,0,0.5); 
         }
 
-        .worm-text {
-            font-size: 22px;
-            color: var(--wrong);
-            margin-top: 15px;
-            font-weight: bold;
-            animation: shakeText 0.5s infinite;
+        /* 1. أنيميشن عبور الشاشة (من اليسار لليمين) */
+        @keyframes slideRight {
+            0% { left: -200px; }
+            100% { left: 120vw; }
         }
 
-        @keyframes crazyWorm {
-            0% { transform: translateX(-30px) rotate(-45deg) scale(1); }
-            50% { transform: translateX(0px) rotate(0deg) scale(1.5); }
-            100% { transform: translateX(30px) rotate(45deg) scale(1); }
-        }
-
-        @keyframes shakeText {
-            0% { transform: translateX(0); }
-            25% { transform: translateX(-5px); }
-            50% { transform: translateX(5px); }
-            75% { transform: translateX(-5px); }
-            100% { transform: translateX(0); }
+        /* 2. أنيميشن الزحف الحقيقي (صعود ونزول متكرر) */
+        @keyframes wriggle {
+            0% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
+            25% { transform: scaleX(-1) translateY(-30px) rotate(-15deg); }
+            50% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
+            75% { transform: scaleX(-1) translateY(30px) rotate(15deg); }
+            100% { transform: scaleX(-1) translateY(0px) rotate(0deg); }
         }
 
         @media (max-width: 600px) { .options { grid-template-columns: 1fr; } }
@@ -95,18 +84,20 @@
 </head>
 <body>
 
+<!-- صوت الضحكة -->
+<audio id="laugh-sound" src="https://www.myinstants.com/media/sounds/funny-laugh.mp3"></audio>
+
+<!-- الأفعى (تم برمجتها لتكون مضمونة الظهور) -->
+<div id="snake-wrapper">
+    <div class="snake-emoji">🐍</div>
+</div>
+
 <div class="quiz-container">
     <div id="quiz-box">
         <h1>پرسیاری ئەسئیلەی ساڵی پار</h1>
         <div class="stats">
             <span>prsear: <span id="q-num">1</span> / <span id="total-q">2</span></span>
             <span>walam: <span id="score">0</span></span>
-        </div>
-        
-        <!-- قسم ظهور الدودة -->
-        <div id="worm-overlay">
-            <div class="worm-emoji">🐛😡</div>
-            <div id="worm-text" class="worm-text"></div>
         </div>
 
         <div id="question" class="question"> ...</div>
@@ -127,18 +118,9 @@
 </div>
 
 <script>
-// تقليص عدد الأسئلة إلى 2 فقط كما طلبت
 const rawData = [
     { q: "كم الحد المسموح للاعب ان يتلقى الانذار الاصفر ؟", a: ["مرة واحد", "2 مرة", "3 مرة", "4 مرة", "5 مرة"], c: "مرة واحد" },
     { q: "ما التصرف الذي يستوجب الاستبعاد لمدة دقيقتين؟ (الإيقاف)", a: ["السخرية من الحكم", "الدفاع غير المشروع", "الاحتكاك الجسدي الخفيف", "التأخير المتعمد للعب", "استخدام الفاظ غير لائقة"], c: "التأخير المتعمد للعب" }
-];
-
-// العبارات الكوميدية للدودة
-const wormJokes = [
-    "شنو هالجواب؟! ركز يا غبي! 🐛🤬",
-    "لا لا لا! الدودة دتفر من الغباء! 🐛😤",
-    "يعني عايف كل الإجابات ومختار هذي؟! رح أكل السؤال! 🐛😡",
-    "دوختني! جوابك غلطططط! 🐛🤯"
 ];
 
 let questions = [];
@@ -202,7 +184,7 @@ function checkAnswer(btn, selected, correct) {
         score++;
         document.getElementById("score").innerText = score;
         
-        // انتقال سريع إذا كانت الإجابة صحيحة
+        // إجابة صحيحة: ينتقل فوراً
         setTimeout(() => {
             currentQIndex++;
             loadQuestion();
@@ -215,24 +197,32 @@ function checkAnswer(btn, selected, correct) {
             }
         });
 
-        // تشغيل تأثير الدودة الكوميدية للإجابة الخاطئة
-        const wormOverlay = document.getElementById('worm-overlay');
-        const wormText = document.getElementById('worm-text');
-        
-        // اختيار جملة عشوائية للدودة
-        wormText.innerText = wormJokes[Math.floor(Math.random() * wormJokes.length)];
-        
-        // إظهار الدودة بعد نصف ثانية لكي يرى المستخدم إجابته الخاطئة أولاً
-        setTimeout(() => {
-            wormOverlay.style.display = 'block';
-        }, 500);
+        // 1. تشغيل صوت الضحكة
+        const laughSound = document.getElementById('laugh-sound');
+        laughSound.currentTime = 0; 
+        laughSound.play().catch(e => console.log("الصوت يعمل بعد النقرة الأولى"));
 
-        // إخفاء الدودة والانتقال للسؤال التالي بعد 3.5 ثانية (لكي يقرأ النكتة)
+        // 2. إظهار وتحريك الأفعى
+        const snakeWrapper = document.getElementById('snake-wrapper');
+        const snakeEmoji = snakeWrapper.querySelector('.snake-emoji');
+        
+        snakeWrapper.style.display = 'block';
+        
+        // إعادة تعيين الأنيميشن لكي يعمل كل مرة بشكل صحيح
+        snakeWrapper.style.animation = 'none'; 
+        snakeEmoji.style.animation = 'none';
+        void snakeWrapper.offsetWidth; // إجبار المتصفح على التحديث
+        
+        // تفعيل الحركتين (العبور والزحف)
+        snakeWrapper.style.animation = 'slideRight 3s linear forwards';
+        snakeEmoji.style.animation = 'wriggle 0.4s infinite linear';
+
+        // 3. إخفاء الأفعى والانتقال للسؤال التالي بعد 3 ثوانٍ
         setTimeout(() => {
-            wormOverlay.style.display = 'none';
+            snakeWrapper.style.display = 'none';
             currentQIndex++;
             loadQuestion();
-        }, 4000); 
+        }, 3000); 
     }
 }
 
